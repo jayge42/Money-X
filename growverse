@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GrowVerse">
+<title>GrowVerse - Offline Sandbox</title>
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --ui-bg: rgba(18, 24, 38, 0.88);
+    --ui-border: rgba(100, 180, 255, 0.35);
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --gem: #34d399;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #f8fafc;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* HUD TOP */
+  .hud-top {
+    position: fixed;
+    top: calc(8px + var(--safe-top));
+    left: calc(10px + var(--safe-left));
+    right: calc(10px + var(--safe-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+    gap: 8px;
+  }
+
+  .hud-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    pointer-events: auto;
+  }
+
+  .pill {
+    background: var(--ui-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: 12px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+
+  .btn-ui {
+    background: linear-gradient(180deg, #1e293b, #0f172a);
+    border: 1px solid var(--ui-border);
+    color: #fff;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  .btn-ui:active { transform: scale(0.94); }
+  .btn-accent { border-color: #38bdf8; color: #7dd3fc; }
+  .btn-gold { border-color: #fbbf24; color: #fde68a; }
+
+  /* QUEST BANNER */
+  .quest-tracker {
+    position: fixed;
+    top: calc(52px + var(--safe-top));
+    left: calc(10px + var(--safe-left));
+    background: rgba(15, 23, 42, 0.82);
+    border-left: 3px solid var(--gold);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    max-width: 270px;
+    pointer-events: auto;
+    z-index: 9;
+    backdrop-filter: blur(4px);
+  }
+  .quest-tracker .q-title { font-weight: 800; color: var(--gold); font-size: 11px; text-transform: uppercase; }
+  .quest-tracker .q-desc { color: #e2e8f0; margin-top: 2px; line-height: 1.3; }
+  .quest-tracker .q-prog { color: var(--gem); font-weight: 700; margin-top: 3px; font-size: 11px; }
+
+  /* TOAST NOTIFICATION */
+  #toast {
+    position: fixed;
+    top: calc(95px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid var(--gold);
+    color: #fef08a;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 50;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+    text-align: center;
+    max-width: 85vw;
+  }
+
+  /* INVENTORY HOTBAR */
+  .hotbar-wrap {
+    position: fixed;
+    bottom: calc(10px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 5px;
+    background: var(--ui-bg);
+    border: 1px solid var(--ui-border);
+    padding: 6px;
+    border-radius: 14px;
+    z-index: 12;
+    max-width: 94vw;
+    overflow-x: auto;
+    backdrop-filter: blur(8px);
+  }
+
+  .slot {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    border-radius: 10px;
+    background: rgba(30, 41, 59, 0.9);
+    border: 2px solid #334155;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .slot.active {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.22);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+  }
+  .slot-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 900;
+  }
+  .slot-count {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 1px 1px 1px #000;
+  }
+  .slot-label {
+    font-size: 8px;
+    color: #cbd5e1;
+    margin-top: 2px;
+    max-width: 42px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* TOUCH CONTROLS (iPhone Ergonomic) */
+  .controls-left {
+    position: fixed;
+    bottom: calc(70px + var(--safe-bottom));
+    left: calc(14px + var(--safe-left));
+    display: flex;
+    gap: 10px;
+    z-index: 11;
+  }
+
+  .controls-right {
+    position: fixed;
+    bottom: calc(70px + var(--safe-bottom));
+    right: calc(14px + var(--safe-right));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    z-index: 11;
+  }
+
+  .touch-btn {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: rgba(30, 41, 59, 0.65);
+    border: 2px solid rgba(148, 163, 184, 0.45);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+  .touch-btn:active, .touch-btn.pressed {
+    background: rgba(56, 189, 248, 0.45);
+    border-color: #38bdf8;
+    transform: scale(0.93);
+  }
+  .btn-jump {
+    width: 64px;
+    height: 64px;
+    background: rgba(16, 185, 129, 0.35);
+    border-color: rgba(52, 211, 153, 0.6);
+  }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    padding: 16px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+  }
+  .modal-header {
+    padding: 14px 16px;
+    background: #0f172a;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 16px;
+  }
+  .modal-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    touch-action: pan-y;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .modal-body * {
+    touch-action: pan-y;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .card-item {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-item.done { border-color: #10b981; background: rgba(16, 185, 129, 0.1); }
+  .badge {
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .badge-gold { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
+  .badge-gem { background: rgba(52, 211, 153, 0.2); color: #34d399; }
+
+  input[type="text"], textarea {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid #475569;
+    color: #fff;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-top: 6px;
+  }
+
+  .tutorial-step {
+    background: #0f172a;
+    border-left: 3px solid #38bdf8;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- TOP HUD -->
+<div class="hud-top">
+  <div class="hud-group">
+    <div class="pill" style="color:var(--gem)">💎 <span id="gemCount">0</span></div>
+    <div class="pill" style="color:var(--gold)">🔒 <span id="wlCount">0</span> WL</div>
+    <div class="pill" id="worldPill" style="cursor:pointer" onclick="openModal('worldModal')">🌍 <span id="worldName">START</span></div>
+  </div>
+  <div class="hud-group">
+    <button class="btn-ui btn-gold" onclick="openModal('questModal')">📜 Misi</button>
+    <button class="btn-ui btn-accent" onclick="openModal('shopModal')">🛒 Shop</button>
+    <button class="btn-ui" onclick="openModal('recipeModal')">🧬 Splice</button>
+    <button class="btn-ui" onclick="openModal('bagModal')">🎒 Tas</button>
+    <button class="btn-ui" onclick="openModal('helpModal')">❓</button>
+  </div>
+</div>
+
+<!-- ACTIVE QUEST MINI TRACKER -->
+<div class="quest-tracker" id="questTracker" onclick="openModal('questModal')">
+  <div class="q-title" id="miniQTitle">Misi Aktif</div>
+  <div class="q-desc" id="miniQDesc">Memuat misi...</div>
+  <div class="q-prog" id="miniQProg">0 / 1</div>
+</div>
+
+<div id="toast">Notifikasi</div>
+
+<!-- TOUCH CONTROLS -->
+<div class="controls-left">
+  <div class="touch-btn" id="btnLeft">◀</div>
+  <div class="touch-btn" id="btnRight">▶</div>
+</div>
+
+<div class="controls-right">
+  <div class="touch-btn btn-jump" id="btnJump">▲</div>
+</div>
+
+<!-- HOTBAR -->
+<div class="hotbar-wrap" id="hotbar"></div>
+
+<!-- MODAL: QUESTS (20 MISI NPC) -->
+<div class="modal-backdrop" id="questModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>📜 Daftar 20 Misi NPC GrowVerse</span>
+      <button class="btn-ui" onclick="closeModals()">Tutup</button>
+    </div>
+    <div class="modal-body" id="questList"></div>
+  </div>
+</div>
+
+<!-- MODAL: SHOP & MARKET -->
+<div class="modal-backdrop" id="shopModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>🛒 GrowShop & Bursa WL</span>
+      <button class="btn-ui" onclick="closeModals()">Tutup</button>
+    </div>
+    <div class="modal-body" id="shopList"></div>
+  </div>
+</div>
+
+<!-- MODAL: SPLICING BOOK -->
+<div class="modal-backdrop" id="recipeModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>🧬 Buku Resep Splicing</span>
+      <button class="btn-ui" onclick="closeModals()">Tutup</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:#94a3b8;margin-top:0;"><b>Cara Splicing:</b> Pilih <b>Bibit A (Seed)</b> di hotbar lalu ketuk tanah kosong untuk menanam. Lalu pilih <b>Bibit B (Seed)</b> yang berbeda dan ketuk pohon bibit pertama tadi!</p>
+      <div id="recipeList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: FULL INVENTORY & EQUIPMENT -->
+<div class="modal-backdrop" id="bagModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>🎒 Tas & Perlengkapan (Wings)</span>
+      <button class="btn-ui" onclick="closeModals()">Tutup</button>
+    </div>
+    <div class="modal-body">
+      <div class="card-item">
+        <div>
+          <b>Sayap Terbang (Wings):</b> <span id="wingStatus" style="color:#38bdf8">Tidak Terpasang</span>
+          <div style="font-size:11px;color:#94a3b8;">Tahan tombol lompat (▲) di udara untuk terbang melayang!</div>
+        </div>
+        <button class="btn-ui btn-accent" id="btnToggleWing" onclick="toggleEquipWings()">Pasang/Lepas</button>
+      </div>
+      <h4 style="margin:10px 0 6px;">Semua Item (Ketuk untuk taruh di Slot Aktif)</h4>
+      <div id="fullBagGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: WORLD WARP -->
+<div class="modal-backdrop" id="worldModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>🌍 Pindah Dunia (Open World)</span>
+      <button class="btn-ui" onclick="closeModals()">Tutup</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-top:0;color:#cbd5e1;">Ketik nama dunia apa saja (seperti di Growtopia) untuk berpindah atau membuat dunia baru. Dunia <b>START</b> memiliki NPC Pemandu.</p>
+      <input type="text" id="worldInput" placeholder="Contoh: FARM1, PARKOUR, TOKO..." maxlength="14">
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn-ui btn-accent" style="flex:1" onclick="warpFromInput()">Masuk Dunia</button>
+        <button class="btn-ui" onclick="warpTo('START')">Ke START</button>
+        <button class="btn-ui" onclick="warpTo('FARM')">Ke FARM</button>
+      </div>
+      <div style="margin-top:14px;">
+        <b>Dunia Tersimpan:</b>
+        <div id="savedWorldsList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: TUTORIAL & SAVE BACKUP -->
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>📖 Tutorial & Backup Save</span>
+      <button class="btn-ui" onclick="closeModals()">Tutup</button>
+    </div>
+    <div class="modal-body">
+      <div class="tutorial-step">
+        <b>1. Dasar Bermain (Punch & Build):</b><br>
+        Pilih <b>Fist (Tinju)</b> di slot pertama, lalu <b>ketuk atau tahan jari pada blok</b> di sekitar karaktermu untuk menghancurkannya dan mendapatkan 💎 Gems & 🌱 Seed (Bibit).
+      </div>
+      <div class="tutorial-step">
+        <b>2. Cara Splicing (Kawin Silang Bibit):</b><br>
+        Tanam 1 jenis Seed di atas blok padat, lalu langsung tanam Seed jenis lain di titik pohon yang sama. Contoh: <b>Dirt Seed + Rock Seed = Lava Seed</b>!
+      </div>
+      <div class="tutorial-step">
+        <b>3. Cara Terbang (Flying):</b><br>
+        Beli <b>Angel Wings</b> atau <b>Jetpack</b> di <b>Shop</b> (atau selesaikan misi NPC). Pasang di menu <b>Tas</b>, lalu <b>tahan tombol ▲ (Lompat)</b> saat berada di udara!
+      </div>
+      <div class="tutorial-step">
+        <b>4. World Lock (WL) & Misi NPC:</b><br>
+        Kumpulkan Gems untuk membeli <b>World Lock</b> di Shop, pasang WL di duniamu untuk mengklaimnya, dan selesaikan <b>20 Misi NPC</b> untuk hadiah besar!
+      </div>
+      <hr style="border-color:#334155;margin:14px 0;">
+      <b>💾 Backup / Restore Data (JSON Offline):</b>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button class="btn-ui btn-accent" onclick="exportSave()">Salin Kode Save</button>
+        <button class="btn-ui btn-gold" onclick="importSave()">Muat Kode Save</button>
+        <button class="btn-ui" style="border-color:#ef4444;color:#fca5a5" onclick="resetGame()">Reset</button>
+      </div>
+      <textarea id="saveText" rows="3" placeholder="Kode backup save JSON akan muncul di sini..."></textarea>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   GROWVERSE ENGINE - COMPLETE OFFLINE SANDBOX (iPhone Safari Optimized)
+   ============================================================================ */
+
+const TILE = 36;
+const WORLD_W = 64;
+const WORLD_H = 34;
+const GRAVITY = 0.48;
+const MAX_FALL = 11;
+
+// ITEM & BLOCK DATABASE
+const ITEMS = {
+  0:  { name: 'Fist', type: 'tool', color: '#f43f5e', icon: '✊', solid: false },
+  1:  { name: 'Dirt', type: 'block', color: '#78350f', topColor: '#15803d', hp: 3, solid: true, gemChance: 0.45, seedChance: 0.35, rarity: 1 },
+  2:  { name: 'Rock', type: 'block', color: '#64748b', topColor: '#94a3b8', hp: 5, solid: true, gemChance: 0.55, seedChance: 0.35, rarity: 2 },
+  3:  { name: 'Lava', type: 'block', color: '#ea580c', topColor: '#facc15', hp: 6, solid: true, gemChance: 0.70, seedChance: 0.35, rarity: 3, hazard: true },
+  4:  { name: 'Wood Block', type: 'block', color: '#b45309', topColor: '#d97706', hp: 4, solid: true, gemChance: 0.65, seedChance: 0.40, rarity: 4 },
+  5:  { name: 'Glass', type: 'block', color: 'rgba(186,230,253,0.45)', topColor: '#e0f2fe', hp: 2, solid: true, gemChance: 0.60, seedChance: 0.40, rarity: 4 },
+  6:  { name: 'Grass', type: 'block', color: '#22c55e', topColor: '#86efac', hp: 3, solid: true, gemChance: 0.65, seedChance: 0.40, rarity: 3 },
+  7:  { name: 'Brick', type: 'block', color: '#b91c1c', topColor: '#fca5a5', hp: 6, solid: true, gemChance: 0.75, seedChance: 0.40, rarity: 5 },
+  8:  { name: 'Sugar Cane', type: 'block', color: '#84cc16', topColor: '#ecfccb', hp: 3, solid: true, gemChance: 0.85, seedChance: 0.55, rarity: 6 },
+  9:  { name: 'Chandelier', type: 'block', color: '#eab308', topColor: '#fef08a', hp: 8, solid: true, gemChance: 1.0, seedChance: 0.55, rarity: 10 },
+  10: { name: 'World Lock', type: 'lock', color: '#f59e0b', topColor: '#fef3c7', hp: 10, solid: true, gemChance: 0, seedChance: 0, rarity: 20, icon: '🔒' },
+  11: { name: 'Bedrock', type: 'block', color: '#1e293b', topColor: '#0f172a', hp: 999999, solid: true, unbreakable: true },
+  12: { name: 'Main Door', type: 'door', color: '#92400e', topColor: '#fde68a', hp: 999999, solid: false, unbreakable: true, icon: '🚪' },
+  13: { name: 'Gold Block', type: 'block', color: '#eab308', topColor: '#fffbeb', hp: 9, solid: true, gemChance: 1.0, seedChance: 0.50, rarity: 14 },
+  14: { name: 'Crystal Block', type: 'block', color: '#06b6d4', topColor: '#cffafe', hp: 9, solid: true, gemChance: 1.0, seedChance: 0.50, rarity: 15 },
+  15: { name: 'Cloud Platform', type: 'platform', color: '#f8fafc', topColor: '#ffffff', hp: 2, solid: false, platform: true },
+  16: { name: 'Music Note', type: 'block', color: '#a855f7', topColor: '#f3e8ff', hp: 4, solid: true, gemChance: 0.80, seedChance: 0.45, rarity: 8, icon: '🎵' },
+  20: { name: 'Angel Wings', type: 'wearable', color: '#f8fafc', icon: '👼', flyPower: 0.62, maxFlyFuel: 160 },
+  21: { name: 'Cyber Jetpack', type: 'wearable', color: '#38bdf8', icon: '🚀', flyPower: 0.78, maxFlyFuel: 320 }
+};
+
+// AUTO-GENERATE SEEDS (ID 100 + blockId)
+const SEED_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15, 16];
+SEED_IDS.forEach(bid => {
+  ITEMS[100 + bid] = {
+    name: ITEMS[bid].name + ' Seed',
+    type: 'seed',
+    blockId: bid,
+    color: ITEMS[bid].color,
+    topColor: ITEMS[bid].topColor,
+    growTime: 6 + ITEMS[bid].rarity * 2, // detik tumbuh (cepat agar seru offline)
+    icon: '🌱'
+  };
+});
+
+// SPLICING RECIPES: "seedA+seedB" -> resultBlockId
+const RECIPES = [
+  { a: 101, b: 102, out: 3,  desc: 'Dirt Seed + Rock Seed = Lava' },
+  { a: 101, b: 103, out: 4,  desc: 'Dirt Seed + Lava Seed = Wood Block' },
+  { a: 102, b: 103, out: 5,  desc: 'Rock Seed + Lava Seed = Glass' },
+  { a: 101, b: 104, out: 6,  desc: 'Dirt Seed + Wood Seed = Grass' },
+  { a: 102, b: 106, out: 7,  desc: 'Rock Seed + Grass Seed = Brick' },
+  { a: 104, b: 106, out: 8,  desc: 'Wood Seed + Grass Seed = Sugar Cane (Farmable!)' },
+  { a: 105, b: 108, out: 15, desc: 'Glass Seed + Sugar Cane Seed = Cloud Platform' },
+  { a: 105, b: 107, out: 16, desc: 'Glass Seed + Brick Seed = Music Note' },
+  { a: 103, b: 107, out: 13, desc: 'Lava Seed + Brick Seed = Gold Block' },
+  { a: 105, b: 113, out: 14, desc: 'Glass Seed + Gold Seed = Crystal Block' },
+  { a: 113, b: 114, out: 9,  desc: 'Gold Seed + Crystal Seed = Chandelier (Super Farmable!)' }
+];
+
+// 20 NPC MISSIONS
+const QUESTS = [
+  { id: 1,  title: 'Langkah Pertama', desc: 'Hancurkan 5 blok apa saja dengan Fist.', type: 'break', target: 5, rewardGems: 50, rewardItem: { id: 101, qty: 3 } },
+  { id: 2,  title: 'Petani Pemula', desc: 'Tanam 3 bibit (Seed) di atas blok padat.', type: 'plant', target: 3, rewardGems: 60, rewardItem: { id: 102, qty: 3 } },
+  { id: 3,  title: 'Panen Raya', desc: 'Panen 3 pohon yang sudah berbuah.', type: 'harvest', target: 3, rewardGems: 80, rewardItem: { id: 1, qty: 10 } },
+  { id: 4,  title: 'Alkemis Splicing I', desc: 'Lakukan Splicing: Dirt Seed + Rock Seed = Lava.', type: 'splice', target: 1, rewardGems: 120, rewardItem: { id: 103, qty: 2 } },
+  { id: 5,  title: 'Pembangun Dunia', desc: 'Pasang 12 blok bangunan di duniamu.', type: 'place', target: 12, rewardGems: 100, rewardItem: { id: 4, qty: 8 } },
+  { id: 6,  title: 'Kolektor Permata', desc: 'Kumpulkan total 300 Gems.', type: 'gemsTotal', target: 300, rewardGems: 150, rewardItem: { id: 104, qty: 4 } },
+  { id: 7,  title: 'Kaca & Kayu', desc: 'Lakukan Splicing sebanyak 3 kali.', type: 'splice', target: 3, rewardGems: 200, rewardItem: { id: 5, qty: 6 } },
+  { id: 8,  title: 'Penjelajah Open World', desc: 'Pindah ke dunia baru (misal ketik FARM di menu Dunia).', type: 'warp', target: 1, rewardGems: 150, rewardItem: { id: 106, qty: 4 } },
+  { id: 9,  title: 'Ladang Tebu (Farmable)', desc: 'Buat atau tanam Sugar Cane Seed (Wood + Grass).', type: 'have_8', target: 1, rewardGems: 250, rewardItem: { id: 108, qty: 3 } },
+  { id: 10, title: 'Sayap Impian (Flying!)', desc: 'Miliki Angel Wings dari Shop untuk mulai terbang!', type: 'have_20', target: 1, rewardGems: 300, rewardItem: { id: 15, qty: 10 } },
+  { id: 11, title: 'Penguasa Langit', desc: 'Terbang di udara menggunakan Wings selama 5 detik.', type: 'flyTime', target: 5, rewardGems: 250, rewardItem: { id: 107, qty: 4 } },
+  { id: 12, title: 'Penambang Gigih', desc: 'Hancurkan total 60 blok.', type: 'break', target: 60, rewardGems: 350, rewardItem: { id: 13, qty: 3 } },
+  { id: 13, title: 'Tuan Tanah (World Lock)', desc: 'Beli dan pasang 1 World Lock (WL) di duniamu.', type: 'place_10', target: 1, rewardGems: 500, rewardWl: 1 },
+  { id: 14, title: 'Ahli Botani', desc: 'Panen total 20 pohon dewasa.', type: 'harvest', target: 20, rewardGems: 400, rewardItem: { id: 113, qty: 2 } },
+  { id: 15, title: 'Sentuhan Emas', desc: 'Splice Lava Seed + Brick Seed menjadi Gold Block.', type: 'have_13', target: 2, rewardGems: 500, rewardItem: { id: 114, qty: 2 } },
+  { id: 16, title: 'Arsitek Hebat', desc: 'Pasang total 80 blok di dunia.', type: 'place', target: 80, rewardGems: 450, rewardItem: { id: 16, qty: 8 } },
+  { id: 17, title: 'Kristal Murni', desc: 'Hasilkan Crystal Block (Glass + Gold Seed).', type: 'have_14', target: 2, rewardGems: 600, rewardWl: 1 },
+  { id: 18, title: 'Master Splicer', desc: 'Lakukan total 12 kali Splicing.', type: 'splice', target: 12, rewardGems: 750, rewardItem: { id: 9, qty: 2 } },
+  { id: 19, title: 'Sultan Chandelier', desc: 'Miliki Chandelier (Gold + Crystal Seed) untuk panen Gems!', type: 'have_9', target: 2, rewardGems: 1000, rewardWl: 2 },
+  { id: 20, title: 'Legenda GrowVerse', desc: 'Kumpulkan kekayaan 5 World Lock (WL)!', type: 'wl', target: 5, rewardGems: 2500, rewardItem: { id: 21, qty: 1 } }
+];
+
+// SHOP CATALOG
+const SHOP_ITEMS = [
+  { id: 10, name: 'World Lock (WL)', desc: 'Kunci & klaim duniamu! Mata uang utama.', priceGems: 500, qty: 1 },
+  { id: 20, name: 'Angel Wings', desc: 'Pasang di Tas untuk TERBANG di udara!', priceGems: 350, qty: 1 },
+  { id: 21, name: 'Cyber Jetpack', desc: 'Terbang lebih tinggi & tenaga ekstra kuat.', priceGems: 1800, qty: 1 },
+  { id: 101, name: 'Starter Seed Pack (5x Dirt & Rock)', desc: 'Paket bibit dasar untuk mulai splicing.', priceGems: 60, pack: [{id:101,qty:5},{id:102,qty:5}] },
+  { id: 108, name: 'Farmable Sugar Cane Seed (3x)', desc: 'Bibit penghasil banyak Gems!', priceGems: 220, qty: 3 },
+  { id: 9, name: 'Chandelier Block (2x)', desc: 'Blok sultan penghasil Gems melimpah.', priceGems: 650, qty: 2 }
+];
+
+// GAME STATE
+let state = {
+  gems: 100,
+  wl: 0,
+  currentWorld: 'START',
+  worlds: {},
+  inventory: { 0: 1, 1: 10, 101: 4, 102: 4 },
+  hotbar: [0, 1, 101, 102, 10, 20, 4, 8],
+  selectedSlot: 0,
+  equippedBack: null,
+  discoveredRecipes: [],
+  questIndex: 0,
+  stats: { break: 0, plant: 0, harvest: 0, splice: 0, place: 0, gemsTotal: 100, warp: 0, flyTime: 0, place_10: 0 }
+};
+
+// PLAYER & WORLD RUNTIME
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+
+const player = {
+  x: 10 * TILE,
+  y: 12 * TILE,
+  w: 24,
+  h: 32,
+  vx: 0,
+  vy: 0,
+  grounded: false,
+  facing: 1,
+  flyFuel: 160,
+  punchAnim: 0
+};
+
+const cam = { x: 0, y: 0 };
+const keys = { left: false, right: false, jump: false };
+let pointerDown = false;
+let pointerWorld = { tx: -1, ty: -1 };
+let breakProgress = { tx: -1, ty: -1, hits: 0, timer: 0 };
+let particles = [];
+let floatingTexts = [];
+let worldDrops = []; // {x, y, vy, itemId, qty, gemVal}
+
+// AUDIO SYNTH (Tanpa file luar)
+let audioCtx = null;
+function playTone(freq, type = 'sine', dur = 0.08, vol = 0.08) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+// GENERATE WORLD
+function generateWorld(name) {
+  const upper = name.toUpperCase().trim() || 'START';
+  const grid = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(0));
+  const trees = {}; // "x,y": { seedA, seedB, outBlock, plantedAt, growTime }
+
+  // Deterministic pseudo-random dari nama dunia
+  let seed = 0;
+  for (let i = 0; i < upper.length; i++) seed = (seed * 31 + upper.charCodeAt(i)) % 100000;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+  const surfaceY = 16;
+  const doorX = 8;
+
+  for (let y = 0; y < WORLD_H; y++) {
+    for (let x = 0; x < WORLD_W; x++) {
+      if (y >= WORLD_H - 2) {
+        grid[y][x] = 11; // Bedrock
+      } else if (y === surfaceY) {
+        grid[y][x] = 6; // Grass layer
+      } else if (y > surfaceY) {
+        const r = rand();
+        if (y > WORLD_H - 6 && r < 0.28) grid[y][x] = 3; // Lava dalam
+        else if (r < 0.22) grid[y][x] = 2; // Rock
+        else grid[y][x] = 1; // Dirt
+      }
+    }
+  }
+
+  // Main Door & Bedrock bawah pintu
+  grid[surfaceY - 1][doorX] = 12;
+  grid[surfaceY][doorX] = 11;
+
+  // Jika dunia START, buat area contoh pohon splice & papan NPC
+  const npcs = [];
+  if (upper === 'START') {
+    npcs.push({ x: (doorX + 4) * TILE, y: (surfaceY - 1) * TILE, name: 'Master Seth (NPC)' });
+    // Contoh pohon siap panen di dekat NPC
+    trees[`${doorX + 7},${surfaceY - 1}`] = {
+      seedA: 101, seedB: null, outBlock: 1, plantedAt: Date.now() - 20000, growTime: 6
+    };
+  } else {
+    npcs.push({ x: (doorX + 3) * TILE, y: (surfaceY - 1) * TILE, name: 'Pedagang Keliling' });
+  }
+
+  return { name: upper, grid, trees, doorX, doorY: surfaceY - 1, locked: false, npcs };
+}
+
+function getWorld() {
+  if (!state.worlds[state.currentWorld]) {
+    state.worlds[state.currentWorld] = generateWorld(state.currentWorld);
+  }
+  return state.worlds[state.currentWorld];
+}
+
+// SAVE & LOAD
+function saveGame() {
+  try {
+    localStorage.setItem('growverse_save_v1', JSON.stringify(state));
+  } catch (e) {}
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem('growverse_save_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = { ...state, ...parsed };
+    }
+  } catch (e) {}
+  const w = getWorld();
+  player.x = w.doorX * TILE + 6;
+  player.y = w.doorY * TILE;
+}
+
+// UI & TOAST
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+}
+
+function addFloatText(x, y, text, color = '#fff') {
+  floatingTexts.push({ x, y, text, color, life: 45 });
+}
+
+function spawnParticles(x, y, color, count = 8) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 5,
+      vy: (Math.random() - 0.8) * 5,
+      color,
+      life: 22 + Math.random() * 12
+    });
+  }
+}
+
+// INVENTORY HELPERS
+function addItem(id, qty = 1) {
+  if (id === 10) state.wl += qty;
+  state.inventory[id] = (state.inventory[id] || 0) + qty;
+  if (!state.hotbar.includes(id) && state.hotbar.length < 9) {
+    state.hotbar.push(id);
+  }
+  renderHotbar();
+  checkQuests();
+}
+
+function removeItem(id, qty = 1) {
+  if (!state.inventory[id]) return false;
+  state.inventory[id] -= qty;
+  if (id === 10) state.wl = Math.max(0, state.inventory[id]);
+  if (state.inventory[id] <= 0 && id !== 0) {
+    delete state.inventory[id];
+  }
+  renderHotbar();
+  return true;
+}
+
+function renderHotbar() {
+  const wrap = document.getElementById('hotbar');
+  wrap.innerHTML = '';
+  state.hotbar.forEach((id, idx) => {
+    const item = ITEMS[id];
+    if (!item) return;
+    const count = id === 0 ? '' : (state.inventory[id] || 0);
+    const div = document.createElement('div');
+    div.className = 'slot' + (state.selectedSlot === idx ? ' active' : '');
+    div.onclick = () => { state.selectedSlot = idx; renderHotbar(); };
+
+    const icon = document.createElement('div');
+    icon.className = 'slot-icon';
+    icon.style.background = item.color;
+    icon.textContent = item.icon || '';
+
+    const lbl = document.createElement('div');
+    lbl.className = 'slot-label';
+    lbl.textContent = item.name.replace(' Seed', '');
+
+    div.appendChild(icon);
+    div.appendChild(lbl);
+    if (count !== '') {
+      const cnt = document.createElement('div');
+      cnt.className = 'slot-count';
+      cnt.textContent = count;
+      div.appendChild(cnt);
+    }
+    wrap.appendChild(div);
+  });
+
+  document.getElementById('gemCount').textContent = state.gems;
+  document.getElementById('wlCount').textContent = state.inventory[10] || 0;
+  document.getElementById('worldName').textContent = state.currentWorld;
+}
+
+// SPLICING RESOLVER
+function findSpliceResult(seedA, seedB) {
+  if (seedA === seedB) return null;
+  const found = RECIPES.find(r => (r.a === seedA && r.b === seedB) || (r.a === seedB && r.b === seedA));
+  return found ? found.out : 1; // Default jadi Dirt jika kombinasi acak
+}
+
+// INTERACTION: PUNCH / PLACE / PLANT / SPLICE / HARVEST
+function interactTile(tx, ty, isTap = false) {
+  if (tx < 0 || tx >= WORLD_W || ty < 0 || ty >= WORLD_H) return;
+  const w = getWorld();
+
+  // Cek apakah mengetuk NPC
+  if (isTap && w.npcs) {
+    for (const npc of w.npcs) {
+      const ntx = Math.floor((npc.x + 12) / TILE);
+      const nty = Math.floor((npc.y + 16) / TILE);
+      if (Math.abs(ntx - tx) <= 1 && Math.abs(nty - ty) <= 1) {
+        openModal('questModal');
+        return;
+      }
+    }
+  }
+
+  // Jarak jangkauan karakter (4.5 blok)
+  const px = (player.x + player.w / 2) / TILE;
+  const py = (player.y + player.h / 2) / TILE;
+  if (Math.hypot(tx + 0.5 - px, ty + 0.5 - py) > 4.8) {
+    if (isTap) showToast('Terlalu jauh! Dekati blok tersebut.');
+    return;
+  }
+
+  const key = `${tx},${ty}`;
+  const tree = w.trees[key];
+  const activeId = state.hotbar[state.selectedSlot] ?? 0;
+  const activeItem = ITEMS[activeId];
+  const cell = w.grid[ty][tx];
+
+  // 1. PANEN POHON JIKA SUDAH MATANG
+  if (tree) {
+    const elapsed = (Date.now() - tree.plantedAt) / 1000;
+    if (elapsed >= tree.growTime) {
+      const outBlock = tree.outBlock;
+      const qty = 1 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < qty; i++) {
+        worldDrops.push({ x: tx * TILE + 12, y: ty * TILE + 10, vy: -3, itemId: outBlock, qty: 1, gemVal: 0 });
+      }
+      if (Math.random() < 0.65) {
+        worldDrops.push({ x: tx * TILE + 18, y: ty * TILE + 10, vy: -3.5, itemId: 100 + outBlock, qty: 1, gemVal: 0 });
+      }
+      const gemDrop = 5 + ITEMS[outBlock].rarity * 3;
+      worldDrops.push({ x: tx * TILE + 8, y: ty * TILE + 8, vy: -4, itemId: null, qty: 0, gemVal: gemDrop });
+
+      delete w.trees[key];
+      state.stats.harvest++;
+      spawnParticles(tx * TILE + 18, ty * TILE + 18, '#4ade80', 12);
+      playTone(620, 'triangle', 0.12);
+      addFloatText(tx * TILE + 18, ty * TILE, `Panen ${ITEMS[outBlock].name}!`, '#4ade80');
+      checkQuests();
+      saveGame();
+      return;
+    }
+
+    // 2. SPLICING: Menanam bibit kedua di pohon yang sedang tumbuh!
+    if (activeItem && activeItem.type === 'seed' && (state.inventory[activeId] || 0) > 0 && !tree.seedB) {
+      if (tree.seedA !== activeId) {
+        const resultBlock = findSpliceResult(tree.seedA, activeId);
+        removeItem(activeId, 1);
+        tree.seedB = activeId;
+        tree.outBlock = resultBlock;
+        tree.plantedAt = Date.now();
+        tree.growTime = 8 + ITEMS[resultBlock].rarity * 2;
+        state.stats.splice++;
+
+        const recKey = `${Math.min(tree.seedA, activeId)}+${Math.max(tree.seedA, activeId)}`;
+        if (!state.discoveredRecipes.includes(recKey)) state.discoveredRecipes.push(recKey);
+
+        spawnParticles(tx * TILE + 18, ty * TILE + 18, '#f472b6', 16);
+        playTone(780, 'sine', 0.18);
+        addFloatText(tx * TILE + 18, ty * TILE - 6, `SPLICE! Pohon ${ITEMS[resultBlock].name}!`, '#f472b6');
+        checkQuests();
+        saveGame();
+        return;
+      }
+    }
+
+    if (isTap) {
+      const rem = Math.max(1, Math.ceil(tree.growTime - elapsed));
+      showToast(`Pohon ${ITEMS[tree.outBlock].name} tumbuh (${rem} dtk lagi)...`);
+    }
+    return;
+  }
+
+  // 3. PUNCH / HANCURKAN BLOK
+  if (cell !== 0 && (activeId === 0 || !activeItem || activeItem.type === 'wearable')) {
+    const block = ITEMS[cell];
+    if (block.unbreakable) {
+      if (isTap) showToast('Blok ini tidak bisa dihancurkan.');
+      return;
+    }
+    player.punchAnim = 8;
+    if (breakProgress.tx !== tx || breakProgress.ty !== ty) {
+      breakProgress = { tx, ty, hits: 0, timer: 0 };
+    }
+    breakProgress.timer++;
+    if (breakProgress.timer >= 6) {
+      breakProgress.timer = 0;
+      breakProgress.hits++;
+      spawnParticles(tx * TILE + 18, ty * TILE + 18, block.color, 4);
+      playTone(180 + breakProgress.hits * 40, 'square', 0.05);
+
+      if (breakProgress.hits >= block.hp) {
+        w.grid[ty][tx] = 0;
+        breakProgress = { tx: -1, ty: -1, hits: 0, timer: 0 };
+        state.stats.break++;
+
+        // Drop blok / seed / gems
+        if (cell === 10) {
+          w.locked = false;
+          worldDrops.push({ x: tx * TILE + 12, y: ty * TILE + 12, vy: -3, itemId: 10, qty: 1, gemVal: 0 });
+        } else {
+          if (Math.random() < 0.65) {
+            worldDrops.push({ x: tx * TILE + 10, y: ty * TILE + 12, vy: -3, itemId: cell, qty: 1, gemVal: 0 });
+          }
+          if (block.seedChance && Math.random() < block.seedChance) {
+            worldDrops.push({ x: tx * TILE + 18, y: ty * TILE + 12, vy: -3.5, itemId: 100 + cell, qty: 1, gemVal: 0 });
+          }
+          if (block.gemChance && Math.random() < block.gemChance) {
+            const g = 2 + Math.floor(Math.random() * (block.rarity * 2 + 2));
+            worldDrops.push({ x: tx * TILE + 14, y: ty * TILE + 10, vy: -4, itemId: null, qty: 0, gemVal: g });
+          }
+        }
+        checkQuests();
+        saveGame();
+      }
+    }
+    return;
+  }
+
+  // 4. PASANG BLOK ATAU TANAM BIBIT PADA RUANG KOSONG
+  if (cell === 0 && activeItem && (state.inventory[activeId] || 0) > 0) {
+    // Cegah menaruh blok solid menimpa badan pemain
+    const pLeft = Math.floor(player.x / TILE);
+    const pRight = Math.floor((player.x + player.w - 1) / TILE);
+    const pTop = Math.floor(player.y / TILE);
+    const pBot = Math.floor((player.y + player.h - 1) / TILE);
+
+    if ((activeItem.type === 'block' || activeItem.type === 'lock') &&
+        tx >= pLeft && tx <= pRight && ty >= pTop && ty <= pBot) {
+      return;
+    }
+
+    if (activeItem.type === 'seed') {
+      // Syarat tanam bibit: harus ada blok padat di bawahnya
+      if (ty + 1 >= WORLD_H || w.grid[ty + 1][tx] === 0) {
+        if (isTap) showToast('Tanam bibit di atas blok padat!');
+        return;
+      }
+      removeItem(activeId, 1);
+      w.trees[key] = {
+        seedA: activeId,
+        seedB: null,
+        outBlock: activeItem.blockId,
+        plantedAt: Date.now(),
+        growTime: activeItem.growTime
+      };
+      state.stats.plant++;
+      playTone(440, 'sine', 0.08);
+      checkQuests();
+      saveGame();
+    } else if (activeItem.type === 'block' || activeItem.type === 'platform' || activeItem.type === 'lock') {
+      if (activeId === 10) {
+        if (w.locked) { showToast('Dunia ini sudah memiliki World Lock!'); return; }
+        w.locked = true;
+        state.stats.place_10++;
+        showToast(`🔒 Dunia ${w.name} berhasil dikunci dengan World Lock!`);
+      }
+      removeItem(activeId, 1);
+      w.grid[ty][tx] = activeId;
+      state.stats.place++;
+      playTone(320, 'triangle', 0.06);
+      checkQuests();
+      saveGame();
+    }
+  }
+}
+
+// QUEST CHECKER
+function checkQuests() {
+  const q = QUESTS[state.questIndex];
+  if (!q) {
+    document.getElementById('miniQTitle').textContent = '🎉 Semua 20 Misi Selesai!';
+    document.getElementById('miniQDesc').textContent = 'Kamu adalah Legenda GrowVerse!';
+    document.getElementById('miniQProg').textContent = '20 / 20';
+    return;
+  }
+
+  let cur = 0;
+  if (q.type.startsWith('have_')) {
+    const itemId = parseInt(q.type.split('_')[1], 10);
+    cur = state.inventory[itemId] || 0;
+  } else if (q.type === 'wl') {
+    cur = state.inventory[10] || 0;
+  } else {
+    cur = Math.floor(state.stats[q.type] || 0);
+  }
+
+  document.getElementById('miniQTitle').textContent = `Misi #${q.id}: ${q.title}`;
+  document.getElementById('miniQDesc').textContent = q.desc;
+  document.getElementById('miniQProg').textContent = `Progres: ${Math.min(cur, q.target)} / ${q.target}`;
+
+  if (cur >= q.target) {
+    state.gems += q.rewardGems || 0;
+    state.stats.gemsTotal += q.rewardGems || 0;
+    if (q.rewardItem) addItem(q.rewardItem.id, q.rewardItem.qty);
+    if (q.rewardWl) addItem(10, q.rewardWl);
+    state.questIndex++;
+    playTone(880, 'triangle', 0.25);
+    showToast(`🎉 Misi #${q.id} Selesai! +${q.rewardGems} Gems!`);
+    renderHotbar();
+    saveGame();
+    checkQuests();
+  }
+}
+
+// PHYSICS & COLLISION
+function isSolidAt(tx, ty, checkPlatform = false) {
+  if (tx < 0 || tx >= WORLD_W || ty >= WORLD_H) return true;
+  if (ty < 0) return false;
+  const w = getWorld();
+  const id = w.grid[ty][tx];
+  if (!id) return false;
+  if (ITEMS[id].solid) return true;
+  if (checkPlatform && ITEMS[id].platform) return true;
+  return false;
+}
+
+function updatePhysics(dt) {
+  const w = getWorld();
+  const speed = 3.6;
+
+  if (keys.left) { player.vx = -speed; player.facing = -1; }
+  else if (keys.right) { player.vx = speed; player.facing = 1; }
+  else { player.vx *= 0.72; if (Math.abs(player.vx) < 0.1) player.vx = 0; }
+
+  // Jump & Flying (Wings / Jetpack)
+  const wing = state.equippedBack ? ITEMS[state.equippedBack] : null;
+  if (keys.jump) {
+    if (player.grounded) {
+      player.vy = -8.6;
+      player.grounded = false;
+      playTone(300, 'sine', 0.08);
+    } else if (wing && player.flyFuel > 0) {
+      player.vy = Math.max(player.vy - wing.flyPower, -4.5);
+      player.flyFuel -= 1;
+      state.stats.flyTime += dt;
+      if (Math.random() < 0.4) spawnParticles(player.x + 12, player.y + 24, wing.color, 1);
+    }
+  }
+
+  if (player.grounded && wing) {
+    player.flyFuel = wing.maxFlyFuel;
+  }
+
+  player.vy = Math.min(player.vy + GRAVITY, MAX_FALL);
+
+  // Horizontal move & collision
+  player.x += player.vx;
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.w > WORLD_W * TILE) player.x = WORLD_W * TILE - player.w;
+
+  const leftT = Math.floor(player.x / TILE);
+  const rightT = Math.floor((player.x + player.w - 0.1) / TILE);
+  const topT = Math.floor(player.y / TILE);
+  const botT = Math.floor((player.y + player.h - 0.1) / TILE);
+
+  for (let ty = topT; ty <= botT; ty++) {
+    if (player.vx > 0 && isSolidAt(rightT, ty)) {
+      player.x = rightT * TILE - player.w;
+      player.vx = 0;
+    } else if (player.vx < 0 && isSolidAt(leftT, ty)) {
+      player.x = (leftT + 1) * TILE;
+      player.vx = 0;
+    }
+  }
+
+  // Vertical move & collision
+  const prevBot = player.y + player.h;
+  player.y += player.vy;
+  player.grounded = false;
+
+  const nLeft = Math.floor(player.x / TILE);
+  const nRight = Math.floor((player.x + player.w - 0.1) / TILE);
+  const nTop = Math.floor(player.y / TILE);
+  const nBot = Math.floor((player.y + player.h - 0.1) / TILE);
+
+  for (let tx = nLeft; tx <= nRight; tx++) {
+    if (player.vy > 0) {
+      const hitSolid = isSolidAt(tx, nBot, false);
+      const hitPlat = isSolidAt(tx, nBot, true) && prevBot <= nBot * TILE + 6;
+      if (hitSolid || hitPlat) {
+        player.y = nBot * TILE - player.h;
+        player.vy = 0;
+        player.grounded = true;
+      }
+    } else if (player.vy < 0 && isSolidAt(tx, nTop, false)) {
+      player.y = (nTop + 1) * TILE;
+      player.vy = 0;
+    }
+  }
+
+  // Lava hazard bounce
+  const centerTile = w.grid[Math.floor((player.y + player.h / 2) / TILE)]?.[Math.floor((player.x + player.w / 2) / TILE)];
+  if (centerTile === 3) {
+    player.vy = -9;
+    addFloatText(player.x, player.y - 10, 'Panas!', '#f97316');
+  }
+
+  // Continuous pointer hold action
+  if (pointerDown && pointerWorld.tx >= 0) {
+    interactTile(pointerWorld.tx, pointerWorld.ty, false);
+  }
+
+  // Drops collection
+  for (let i = worldDrops.length - 1; i >= 0; i--) {
+    const d = worldDrops[i];
+    d.vy = Math.min(d.vy + 0.25, 6);
+    d.y += d.vy;
+    const dty = Math.floor((d.y + 10) / TILE);
+    const dtx = Math.floor((d.x + 6) / TILE);
+    if (isSolidAt(dtx, dty, true)) {
+      d.y = dty * TILE - 12;
+      d.vy = 0;
+    }
+
+    // Magnet pickup
+    const dist = Math.hypot((player.x + 12) - d.x, (player.y + 16) - d.y);
+    if (dist < 42) {
+      d.x += ((player.x + 12) - d.x) * 0.2;
+      d.y += ((player.y + 16) - d.y) * 0.2;
+    }
+    if (dist < 22) {
+      if (d.gemVal > 0) {
+        state.gems += d.gemVal;
+        state.stats.gemsTotal += d.gemVal;
+        addFloatText(player.x, player.y - 12, `+${d.gemVal} Gems`, '#34d399');
+        playTone(700, 'sine', 0.06);
+      } else if (d.itemId) {
+        addItem(d.itemId, d.qty);
+        addFloatText(player.x, player.y - 12, `+${d.qty} ${ITEMS[d.itemId].name}`, '#38bdf8');
+        playTone(520, 'sine', 0.06);
+      }
+      renderHotbar();
+      checkQuests();
+      worldDrops.splice(i, 1);
+    }
+  }
+
+  // Particles & Floating Text
+  particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life--; });
+  particles = particles.filter(p => p.life > 0);
+  floatingTexts.forEach(f => { f.y -= 0.7; f.life--; });
+  floatingTexts = floatingTexts.filter(f => f.life > 0);
+  if (player.punchAnim > 0) player.punchAnim--;
+
+  // Camera smooth follow
+  const targetCamX = player.x + player.w / 2 - width / 2;
+  const targetCamY = player.y + player.h / 2 - height / 2;
+  cam.x += (targetCamX - cam.x) * 0.14;
+  cam.y += (targetCamY - cam.y) * 0.14;
+  cam.x = Math.max(0, Math.min(cam.x, WORLD_W * TILE - width));
+  cam.y = Math.max(0, Math.min(cam.y, WORLD_H * TILE - height));
+}
+
+// RENDERER
+function draw() {
+  const w = getWorld();
+
+  // Sky gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, height);
+  grad.addColorStop(0, '#0ea5e9');
+  grad.addColorStop(0.65, '#bae6fd');
+  grad.addColorStop(1, '#e0f2fe');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.save();
+  ctx.translate(-Math.floor(cam.x), -Math.floor(cam.y));
+
+  // Visible tiles range
+  const startX = Math.max(0, Math.floor(cam.x / TILE));
+  const endX = Math.min(WORLD_W - 1, Math.ceil((cam.x + width) / TILE));
+  const startY = Math.max(0, Math.floor(cam.y / TILE));
+  const endY = Math.min(WORLD_H - 1, Math.ceil((cam.y + height) / TILE));
+
+  for (let y = startY; y <= endY; y++) {
+    for (let x = startX; x <= endX; x++) {
+      const id = w.grid[y][x];
+      if (id !== 0) {
+        const b = ITEMS[id];
+        ctx.fillStyle = b.color;
+        if (b.platform) {
+          ctx.fillRect(x * TILE, y * TILE, TILE, 10);
+        } else {
+          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+          if (b.topColor) {
+            ctx.fillStyle = b.topColor;
+            ctx.fillRect(x * TILE, y * TILE, TILE, 6);
+          }
+          ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+          ctx.strokeRect(x * TILE, y * TILE, TILE, TILE);
+          if (b.icon) {
+            ctx.font = '18px sans-serif';
+            ctx.fillText(b.icon, x * TILE + 8, y * TILE + 25);
+          }
+        }
+
+        // Crack overlay
+        if (breakProgress.tx === x && breakProgress.ty === y && breakProgress.hits > 0) {
+          ctx.fillStyle = `rgba(0,0,0,${Math.min(0.6, breakProgress.hits / b.hp * 0.6)})`;
+          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        }
+      }
+
+      // Draw Trees / Spliced Seeds
+      const tree = w.trees[`${x},${y}`];
+      if (tree) {
+        const elapsed = (Date.now() - tree.plantedAt) / 1000;
+        const ratio = Math.min(1, elapsed / tree.growTime);
+        const out = ITEMS[tree.outBlock];
+
+        // Batang pohon
+        ctx.fillStyle = '#78350f';
+        const trunkH = 10 + ratio * 18;
+        ctx.fillRect(x * TILE + 15, (y + 1) * TILE - trunkH, 6, trunkH);
+
+        // Daun pohon
+        ctx.fillStyle = tree.seedB ? '#ec4899' : '#22c55e';
+        const crownR = 6 + ratio * 10;
+        ctx.beginPath();
+        ctx.arc(x * TILE + 18, (y + 1) * TILE - trunkH, crownR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Buah blok jika sudah siap panen!
+        if (ratio >= 1) {
+          ctx.fillStyle = out.color;
+          ctx.fillRect(x * TILE + 8, (y + 1) * TILE - trunkH - 4, 8, 8);
+          ctx.fillRect(x * TILE + 20, (y + 1) * TILE - trunkH - 2, 8, 8);
+          ctx.fillStyle = '#fef08a';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.fillText('PANEN!', x * TILE + 1, y * TILE + 8);
+        }
+      }
+    }
+  }
+
+  // Draw NPCs
+  if (w.npcs) {
+    w.npcs.forEach(npc => {
+      ctx.fillStyle = '#6366f1';
+      ctx.fillRect(npc.x, npc.y + 8, 24, 24);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(npc.x + 3, npc.y - 4, 18, 14);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('! ' + npc.name, npc.x - 24, npc.y - 10);
+    });
+  }
+
+  // Draw Drops
+  worldDrops.forEach(d => {
+    if (d.gemVal > 0) {
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.moveTo(d.x + 6, d.y);
+      ctx.lineTo(d.x + 12, d.y + 6);
+      ctx.lineTo(d.x + 6, d.y + 12);
+      ctx.lineTo(d.x, d.y + 6);
+      ctx.fill();
+    } else if (d.itemId && ITEMS[d.itemId]) {
+      ctx.fillStyle = ITEMS[d.itemId].color;
+      ctx.fillRect(d.x, d.y, 14, 14);
+      ctx.strokeStyle = '#fff';
+      ctx.strokeRect(d.x, d.y, 14, 14);
+    }
+  });
+
+  // Draw Player
+  // Wings if equipped
+  if (state.equippedBack) {
+    const wing = ITEMS[state.equippedBack];
+    ctx.fillStyle = wing.color;
+    const flap = keys.jump && !player.grounded ? Math.sin(Date.now() / 40) * 6 : 0;
+    const wx = player.facing === 1 ? player.x - 10 : player.x + player.w - 2;
+    ctx.fillRect(wx, player.y + 6 + flap, 12, 16);
+  }
+
+  // Body & Head
+  ctx.fillStyle = '#2563eb';
+  ctx.fillRect(player.x + 3, player.y + 14, player.w - 6, 18);
+  ctx.fillStyle = '#fed7aa';
+  ctx.fillRect(player.x + 2, player.y, player.w - 4, 15);
+  // Hair
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(player.x + 2, player.y, player.w - 4, 5);
+  // Eyes
+  ctx.fillStyle = '#000';
+  const eyeX = player.facing === 1 ? player.x + 15 : player.x + 5;
+  ctx.fillRect(eyeX, player.y + 7, 3, 4);
+
+  // Punch Fist
+  if (player.punchAnim > 0) {
+    ctx.fillStyle = '#f43f5e';
+    const fx = player.facing === 1 ? player.x + player.w + 4 : player.x - 12;
+    ctx.fillRect(fx, player.y + 14, 10, 10);
+  }
+
+  // Particles
+  particles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 4, 4);
+  });
+
+  // Floating Texts
+  floatingTexts.forEach(f => {
+    ctx.fillStyle = f.color;
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(f.text, f.x - 10, f.y);
+  });
+
+  ctx.restore();
+}
+
+// MAIN LOOP
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  updatePhysics(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// TOUCH & POINTER INPUTS
+function bindHoldBtn(id, keyName) {
+  const el = document.getElementById(id);
+  const start = (e) => { e.preventDefault(); keys[keyName] = true; el.classList.add('pressed'); };
+  const end = (e) => { e.preventDefault(); keys[keyName] = false; el.classList.remove('pressed'); };
+  el.addEventListener('touchstart', start, { passive: false });
+  el.addEventListener('touchend', end, { passive: false });
+  el.addEventListener('touchcancel', end, { passive: false });
+  el.addEventListener('mousedown', start);
+  el.addEventListener('mouseup', end);
+  el.addEventListener('mouseleave', end);
+}
+bindHoldBtn('btnLeft', 'left');
+bindHoldBtn('btnRight', 'right');
+bindHoldBtn('btnJump', 'jump');
+
+function updatePointerTile(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const wx = clientX - rect.left + cam.x;
+  const wy = clientY - rect.top + cam.y;
+  pointerWorld.tx = Math.floor(wx / TILE);
+  pointerWorld.ty = Math.floor(wy / TILE);
+}
+
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (e.touches.length > 0) {
+    pointerDown = true;
+    updatePointerTile(e.touches[0].clientX, e.touches[0].clientY);
+    interactTile(pointerWorld.tx, pointerWorld.ty, true);
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (e.touches.length > 0) {
+    updatePointerTile(e.touches[0].clientX, e.touches[0].clientY);
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => { pointerDown = false; });
+
+canvas.addEventListener('mousedown', (e) => {
+  pointerDown = true;
+  updatePointerTile(e.clientX, e.clientY);
+  interactTile(pointerWorld.tx, pointerWorld.ty, true);
+});
+canvas.addEventListener('mousemove', (e) => {
+  if (pointerDown) updatePointerTile(e.clientX, e.clientY);
+});
+window.addEventListener('mouseup', () => { pointerDown = false; });
+
+// Keyboard fallback
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+  if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') keys.jump = true;
+});
+window.addEventListener('keyup', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+  if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') keys.jump = false;
+});
+
+window.addEventListener('resize', () => {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+});
+
+// MODALS RENDERING
+function openModal(id) {
+  closeModals();
+  document.getElementById(id).classList.add('open');
+  if (id === 'questModal') renderQuestsModal();
+  if (id === 'shopModal') renderShopModal();
+  if (id === 'recipeModal') renderRecipeModal();
+  if (id === 'bagModal') renderBagModal();
+  if (id === 'worldModal') renderWorldModal();
+}
+
+function closeModals() {
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+}
+
+function renderQuestsModal() {
+  const list = document.getElementById('questList');
+  list.innerHTML = '';
+  QUESTS.forEach((q, idx) => {
+    const done = idx < state.questIndex;
+    const active = idx === state.questIndex;
+    const div = document.createElement('div');
+    div.className = 'card-item' + (done ? ' done' : '');
+    div.innerHTML = `
+      <div>
+        <b>#${q.id} ${q.title}</b> ${done ? '✅' : (active ? '🔥' : '🔒')}
+        <div style="color:#cbd5e1;font-size:12px;">${q.desc}</div>
+        <div style="margin-top:4px;">
+          <span class="badge badge-gem">+${q.rewardGems} Gems</span>
+          ${q.rewardItem ? `<span class="badge badge-gold">+${q.rewardItem.qty} ${ITEMS[q.rewardItem.id].name}</span>` : ''}
+          ${q.rewardWl ? `<span class="badge badge-gold">+${q.rewardWl} WL</span>` : ''}
+        </div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function renderShopModal() {
+  const list = document.getElementById('shopList');
+  list.innerHTML = `<div style="margin-bottom:10px;color:#34d399;font-weight:700;">Saldo Gems Kamu: 💎 ${state.gems}</div>`;
+  SHOP_ITEMS.forEach((s, idx) => {
+    const div = document.createElement('div');
+    div.className = 'card-item';
+    div.innerHTML = `
+      <div>
+        <b>${s.name}</b>
+        <div style="color:#94a3b8;font-size:12px;">${s.desc}</div>
+      </div>
+      <button class="btn-ui btn-gold" onclick="buyShop(${idx})">💎 ${s.priceGems}</button>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function buyShop(idx) {
+  const s = SHOP_ITEMS[idx];
+  if (state.gems < s.priceGems) {
+    showToast('Gems tidak cukup! Hancurkan blok atau panen pohon.');
+    return;
+  }
+  state.gems -= s.priceGems;
+  if (s.pack) {
+    s.pack.forEach(p => addItem(p.id, p.qty));
+  } else {
+    addItem(s.id, s.qty);
+    if (ITEMS[s.id].type === 'wearable' && !state.equippedBack) {
+      state.equippedBack = s.id;
+    }
+  }
+  playTone(740, 'sine', 0.15);
+  showToast(`Berhasil membeli ${s.name}!`);
+  renderHotbar();
+  renderShopModal();
+  checkQuests();
+  saveGame();
+}
+
+function renderRecipeModal() {
+  const list = document.getElementById('recipeList');
+  list.innerHTML = '';
+  RECIPES.forEach(r => {
+    const recKey = `${Math.min(r.a, r.b)}+${Math.max(r.a, r.b)}`;
+    const unlocked = state.discoveredRecipes.includes(recKey);
+    const div = document.createElement('div');
+    div.className = 'card-item' + (unlocked ? ' done' : '');
+    div.innerHTML = `
+      <div>
+        <b>${ITEMS[r.out].name}</b> ${unlocked ? '✨ Ditemukan' : ''}
+        <div style="color:#cbd5e1;font-size:12px;">${r.desc}</div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function renderBagModal() {
+  const wingName = state.equippedBack ? ITEMS[state.equippedBack].name : 'Tidak Terpasang';
+  document.getElementById('wingStatus').textContent = wingName;
+
+  const grid = document.getElementById('fullBagGrid');
+  grid.innerHTML = '';
+  Object.keys(state.inventory).forEach(k => {
+    const id = parseInt(k, 10);
+    const qty = state.inventory[id];
+    const item = ITEMS[id];
+    if (!item || qty <= 0) return;
+    const card = document.createElement('div');
+    card.className = 'card-item';
+    card.style.flexDirection = 'column';
+    card.style.textAlign = 'center';
+    card.style.padding = '8px 4px';
+    card.innerHTML = `
+      <div style="width:28px;height:28px;background:${item.color};border-radius:6px;display:flex;align-items:center;justify-content:center;">${item.icon || ''}</div>
+      <div style="font-size:11px;font-weight:700;">${item.name}</div>
+      <div style="font-size:11px;color:#38bdf8;">x${qty}</div>
+    `;
+    card.onclick = () => {
+      if (item.type === 'wearable') {
+        state.equippedBack = id;
+        showToast(`${item.name} dipasang! Tahan lompat di udara untuk terbang.`);
+        renderBagModal();
+      } else {
+        state.hotbar[state.selectedSlot] = id;
+        renderHotbar();
+        closeModals();
+        showToast(`${item.name} dipasang ke slot aktif!`);
+      }
+      saveGame();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function toggleEquipWings() {
+  if (state.equippedBack) {
+    state.equippedBack = null;
+    showToast('Sayap dilepas.');
+  } else if (state.inventory[21] > 0) {
+    state.equippedBack = 21;
+    showToast('Cyber Jetpack dipasang!');
+  } else if (state.inventory[20] > 0) {
+    state.equippedBack = 20;
+    showToast('Angel Wings dipasang!');
+  } else {
+    showToast('Kamu belum punya Wings! Beli dulu di Shop.');
+  }
+  renderBagModal();
+  saveGame();
+}
+
+function renderWorldModal() {
+  const saved = document.getElementById('savedWorldsList');
+  saved.innerHTML = '';
+  Object.keys(state.worlds).forEach(wName => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-ui';
+    btn.textContent = (state.worlds[wName].locked ? '🔒 ' : '🌍 ') + wName;
+    btn.onclick = () => warpTo(wName);
+    saved.appendChild(btn);
+  });
+}
+
+function warpFromInput() {
+  const val = document.getElementById('worldInput').value.trim().toUpperCase();
+  if (!val) return;
+  warpTo(val);
+}
+
+function warpTo(name) {
+  const upper = name.toUpperCase().trim();
+  if (!upper) return;
+  if (upper !== state.currentWorld) state.stats.warp++;
+  state.currentWorld = upper;
+  const w = getWorld();
+  player.x = w.doorX * TILE + 6;
+  player.y = w.doorY * TILE;
+  player.vx = 0;
+  player.vy = 0;
+  worldDrops = [];
+  renderHotbar();
+  checkQuests();
+  saveGame();
+  closeModals();
+  showToast(`Memasuki dunia ${upper}!`);
+}
+
+function exportSave() {
+  saveGame();
+  const box = document.getElementById('saveText');
+  box.value = JSON.stringify(state);
+  box.select();
+  try { document.execCommand('copy'); showToast('Kode save JSON disalin!'); } catch (e) {}
+}
+
+function importSave() {
+  try {
+    const parsed = JSON.parse(document.getElementById('saveText').value.trim());
+    if (parsed && parsed.inventory) {
+      state = parsed;
+      saveGame();
+      renderHotbar();
+      checkQuests();
+      showToast('Data save berhasil dimuat!');
+      closeModals();
+    }
+  } catch (e) {
+    showToast('Format kode JSON tidak valid.');
+  }
+}
+
+function resetGame() {
+  if (confirm('Hapus semua progres dan mulai dari awal?')) {
+    localStorage.removeItem('growverse_save_v1');
+    location.reload();
+  }
+}
+
+// INIT
+loadGame();
+renderHotbar();
+checkQuests();
+if (state.stats.break === 0 && state.questIndex === 0) {
+  setTimeout(() => openModal('helpModal'), 400);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
