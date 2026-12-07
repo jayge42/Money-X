@@ -7,7 +7,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Money-X" />
   <title>Money-X — Catatan Uang Pro</title>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #0d1118;
@@ -180,7 +179,6 @@
       color: var(--text);
       border: 1px solid var(--border);
     }
-    .btn-danger { background: rgba(251, 113, 133, 0.16); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.35); }
     .btn-green { background: var(--accent-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 
     .section-title {
@@ -427,21 +425,6 @@
     .tag-low { background: rgba(251, 146, 60, 0.18); color: #fdba74; }
     .tag-empty { background: rgba(251, 113, 133, 0.18); color: #fda4af; }
 
-    .ocr-box {
-      background: var(--surface-2);
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .ocr-preview {
-      max-width: 100%;
-      max-height: 150px;
-      border-radius: 10px;
-      margin-top: 8px;
-      object-fit: contain;
-    }
-
     .bottom-nav {
       position: fixed;
       bottom: 0; left: 0; right: 0;
@@ -639,10 +622,8 @@
           </div>
         </div>
 
-        <!-- SAVED VIEWS (FILTER MULTI-KONDISI TERSIMPAN) -->
         <div class="quick-chips hidden" id="savedViewsBar"></div>
 
-        <!-- FILTER CEPAT PERIODE INSTAN -->
         <div class="quick-chips" id="periodChipsBar">
           <button type="button" class="chip-btn active" id="period-ALL" onclick="setQuickPeriod('ALL')">Semua</button>
           <button type="button" class="chip-btn" id="period-TODAY" onclick="setQuickPeriod('TODAY')">Hari Ini</button>
@@ -727,7 +708,7 @@
           <span class="label-muted" id="itemCountBadge">0 item</span>
         </div>
         <p class="asset-meta" style="margin-top:0;margin-bottom:10px;">
-          Format otomatis: <em>Brand - Product Type - Store</em> (English). Foto struk tidak disimpan.
+          Format disarankan: <em>Brand - Product Type - Store</em>.
         </p>
 
         <form onsubmit="handleDirectStockSubmit(event)" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
@@ -768,7 +749,7 @@
         <button class="menu-tile" onclick="openQuickForm('Expense')">
           <span class="menu-icon">💸</span>
           <div class="menu-title">Input Expense</div>
-          <div class="menu-desc">Catat pengeluaran, OCR struk & stok</div>
+          <div class="menu-desc">Catat pengeluaran & item stok</div>
         </button>
         <button class="menu-tile" onclick="openQuickForm('Income')">
           <span class="menu-icon">💰</span>
@@ -800,7 +781,6 @@
           <button type="button" class="chip-btn" onclick="applyQuickPreset('Utilitas & Tagihan', 5000)">+ Tagihan (5.000)</button>
         </div>
 
-        <!-- PANEL SARAN CERDAS OTOMATIS -->
         <div id="smartSuggestPanel" class="smart-suggest-bar hidden"></div>
 
         <form onsubmit="handleFormSubmit(event)">
@@ -814,33 +794,6 @@
               <option value="Transfer">Transfer (Antar Aset / Valas)</option>
               <option value="Liability">Liability (Hutang / Auto-Debit)</option>
             </select>
-          </div>
-
-          <div class="ocr-box" id="ocrSection">
-            <div class="section-title" style="margin-bottom:6px;">
-              <span>Scan Struk OCR → Brand - Product Type - Store (EN)</span>
-              <button type="button" class="icon-btn btn-danger" onclick="clearReceiptPhoto()">Hapus Foto</button>
-            </div>
-            <label for="ocrLang">Bahasa OCR Struk</label>
-            <select id="ocrLang" style="margin-bottom:8px;">
-              <option value="eng+jpn">Inggris + Jepang (eng+jpn)</option>
-              <option value="eng">Inggris / Angka (eng)</option>
-              <option value="jpn">Jepang (jpn)</option>
-            </select>
-            <input type="file" id="receiptInput" accept="image/*" capture="environment" onchange="handleReceiptPicked(event)" />
-            <div class="asset-meta" id="ocrStatus">Belum ada foto. Foto diproses sesaat lalu dihapus, tidak disimpan.</div>
-            <img id="receiptPreview" class="ocr-preview hidden" alt="Pratinjau struk sementara" />
-
-            <div class="form-group" style="margin-top:8px;margin-bottom:8px;">
-              <label for="ocrStore">Asal Pembelian Toko (Store — otomatis dari baris atas struk, bisa diedit)</label>
-              <input type="text" id="ocrStore" placeholder="Contoh: Seicomart Sapporo / Daiso / AEON" />
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <button type="button" class="btn btn-secondary" onclick="runOfflineOCR()">🔍 Proses & Format EN</button>
-              <button type="button" class="btn btn-green" onclick="applyOCRToForm()">✓ Masukkan & Hapus Foto</button>
-            </div>
-            <textarea id="ocrFormattedPreview" class="hidden" style="margin-top:8px;" placeholder="Hasil format Brand - Product Type - Store (English)..."></textarea>
           </div>
 
           <div class="form-group" id="groupCategory">
@@ -1225,41 +1178,11 @@
       { re: /sabun|detergen|tisu|shampoo|daiso|aeon|seicomart|lawson|familymart|7-eleven|belanja|stok/i, category: 'Belanja Bulanan', type: 'Expense' }
     ];
 
-    const OFFLINE_EN_DICT = {
-      '米': 'Rice', 'ごはん': 'Cooked Rice', '卵': 'Eggs', 'たまご': 'Eggs',
-      '鶏肉': 'Chicken', '鶏': 'Chicken', '牛肉': 'Beef', '牛': 'Beef',
-      '豚肉': 'Pork', '魚': 'Fish', '野菜': 'Vegetables', '牛乳': 'Milk',
-      'パン': 'Bread', 'コーヒー': 'Coffee', '珈琲': 'Coffee', 'ラテ': 'Latte',
-      '茶': 'Tea', '水': 'Water', '塩': 'Salt', '醤油': 'Soy Sauce',
-      '砂糖': 'Sugar', '油': 'Oil', '味噌': 'Miso', '麺': 'Noodles',
-      'ラーメン': 'Ramen', '弁当': 'Bento Meal', 'おにぎり': 'Onigiri Rice Ball',
-      '缶詰': 'Canned Food', '洗剤': 'Detergent', 'ティッシュ': 'Tissue',
-      'シャンプー': 'Shampoo', 'エビペースト': 'Shrimp Paste',
-      'beras': 'Rice', 'telur': 'Eggs', 'ayam': 'Chicken', 'daging': 'Meat',
-      'sapi': 'Beef', 'babi': 'Pork', 'ikan': 'Fish', 'sayur': 'Vegetables',
-      'sayuran': 'Vegetables', 'garam': 'Salt', 'gula': 'Sugar', 'minyak': 'Oil',
-      'kopi': 'Coffee', 'susu': 'Milk', 'roti': 'Bread', 'mie': 'Noodles',
-      'kaldu': 'Bouillon', 'terasi': 'Shrimp Paste'
-    };
-
-    const KNOWN_BRANDS = [
-      'BLENDY', 'AGF', 'TORA MOKA', 'TORAMOKA', 'GOLDA', 'POINT COFFEE',
-      'ROYCO', 'CAP DOLPHIN', 'DOLPHIN', 'DAISO', 'SEICOMART', 'SEVEN',
-      '7-ELEVEN', 'LAWSON', 'FAMILYMART', 'AEON', 'DONKI', 'DON QUIJOTE',
-      'SANYO', 'CEMEDINE', 'NESTLE', 'NESCAFE', 'KIRIN', 'ASAHI',
-      'SUNTORY', 'MEIJI', 'MORINAGA', 'AJINOMOTO', 'KIKKOMAN', 'NISSIN',
-      'MARUCHAN', 'INDOMIE', 'BIMOLI'
-    ];
-
     let state = loadState();
     let activePeriod = 'ALL';
-    let tempPhotoUrl = null;
-    let parsedFormattedItems = [];
-    let parsedOcrAmount = null;
     let quickParseDraft = null;
     let categoryManuallyEdited = false;
 
-    // --- SMART CATEGORY SUGGEST & OTOMASI CERDAS ---
     function tokenizeText(str) {
       return String(str || '')
         .toLowerCase()
@@ -1274,7 +1197,6 @@
       const catScores = {};
       const typeScores = {};
 
-      // 1. Skor dari riwayat transaksi pengguna
       if (tokens.length > 0) {
         state.transactions.forEach(tx => {
           const hay = `${tx.category || ''} ${tx.note || ''}`.toLowerCase();
@@ -1289,7 +1211,6 @@
         });
       }
 
-      // 2. Skor dari aturan kata kunci ID / JP / EN
       KEYWORD_CATEGORY_RULES.forEach(rule => {
         if (rule.re.test(combined)) {
           catScores[rule.category] = (catScores[rule.category] || 0) + 4;
@@ -1308,7 +1229,6 @@
 
       const bestType = Object.entries(typeScores).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
 
-      // 3. Saran Akun Sumber & Mata Uang paling sering dipakai pada kategori tersebut
       let suggestedAssetId = '';
       let suggestedCurrency = '';
       if (bestCategory) {
@@ -1324,7 +1244,6 @@
         suggestedCurrency = Object.entries(currFreq).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
       }
 
-      // 4. Saran item stok dari logbook yang cocok
       const matchingStocks = tokens.length > 0
         ? state.groceries
             .filter(g => tokens.some(tok => (g.name || '').toLowerCase().includes(tok)))
@@ -1397,26 +1316,22 @@
       const combinedText = `${note} ${items}`.trim();
       const sug = inferSmartSuggestion(combinedText, currentCat);
 
-      // Auto-isi kategori jika belum diisi manual dan ada saran kuat
       if ((forceAutoFill || !categoryManuallyEdited) && !currentCat && sug.topCategories.length > 0 && combinedText.length >= 2) {
         document.getElementById('fCategory').value = sug.topCategories[0];
       }
 
       const chips = [];
 
-      // Chip saran kategori
       sug.topCategories.forEach(cat => {
         if (cat.toLowerCase() !== (document.getElementById('fCategory').value || '').trim().toLowerCase()) {
           chips.push(`<button type="button" class="chip-btn" onclick="applySuggestedCategory('${escapeHtml(cat).replace(/'/g, "\\'")}')">Kategori: ${escapeHtml(cat)}</button>`);
         }
       });
 
-      // Chip saran tipe transaksi
       if (sug.bestType && sug.bestType !== currentType && combinedText.length >= 3) {
         chips.push(`<button type="button" class="chip-btn" onclick="applySuggestedTxType('${sug.bestType}')">Ubah Tipe → ${sug.bestType}</button>`);
       }
 
-      // Chip saran akun & mata uang berdasarkan riwayat kategori
       if (sug.suggestedAssetId) {
         const assetObj = state.assets.find(a => a.id === sug.suggestedAssetId);
         const targetCurr = sug.suggestedCurrency || assetObj?.currency || currentCurr;
@@ -1425,7 +1340,6 @@
         }
       }
 
-      // Chip saran item stok serupa
       if (currentType === 'Expense' && sug.matchingStocks.length > 0) {
         sug.matchingStocks.forEach(st => {
           chips.push(`<button type="button" class="chip-btn" onclick="appendSuggestedStockItem('${escapeHtml(st.name).replace(/'/g, "\\'")}')">+ Stok: ${escapeHtml(st.name)} (Sisa ${st.stock})</button>`);
@@ -1586,7 +1500,6 @@
       showToast('Batas budget harian & bulanan disimpan');
     }
 
-    // --- ON-DEMAND MODALS (RENDER SAAT DIBUKA SAJA) ---
     function closeOnDemandModal(id) {
       const el = document.getElementById(id);
       if (!el) return;
@@ -1751,7 +1664,6 @@
       showToast('Draf cerdas masuk ke form input');
     }
 
-    // --- SAVED VIEWS ---
     function saveCurrentSavedView() {
       const name = prompt('Nama filter tersimpan (contoh: Expense JPY Bulan Ini):');
       if (!name || !name.trim()) return;
@@ -1810,7 +1722,6 @@
       `).join('');
     }
 
-    // --- DUPLICATE DETECTION ---
     function findDuplicateTransaction(type, currency, amount, date, editId) {
       const targetAmt = Number(amount) || 0;
       const d0 = new Date((date || todayISO()) + 'T00:00:00').getTime();
@@ -2244,7 +2155,6 @@
       const defaultCat = type === 'Transfer' ? 'Transfer Antar Aset' : (type === 'Liability' ? 'Auto-Debit Tagihan' : '');
       document.getElementById('fCategory').value = defaultCat;
       categoryManuallyEdited = Boolean(defaultCat);
-      clearReceiptPhoto();
       syncFormFields();
       autoMatchCurrency();
       runSmartSuggestFromInputs(false);
@@ -2264,7 +2174,6 @@
       document.getElementById('fItems').value = '';
       document.getElementById('cancelEditBtn').classList.add('hidden');
       document.getElementById('submitBtn').textContent = 'Simpan Transaksi';
-      clearReceiptPhoto();
       syncFormFields();
       runSmartSuggestFromInputs(false);
     }
@@ -2277,7 +2186,6 @@
       document.getElementById('groupTarget').classList.toggle('hidden', !isTransfer);
       document.getElementById('groupTargetAmount').classList.toggle('hidden', !isTransfer);
       document.getElementById('groupItems').classList.toggle('hidden', type !== 'Expense');
-      document.getElementById('ocrSection').classList.toggle('hidden', type !== 'Expense');
       document.getElementById('groupDueDate').classList.toggle('hidden', !isLiability);
       document.getElementById('groupInstallments').classList.toggle('hidden', !isLiability || isEdit);
       document.getElementById('labelDate').textContent = isLiability ? 'Tanggal Cetak Hutang / Tagihan' : 'Tanggal';
@@ -2315,192 +2223,6 @@
       if (prevSrc && state.assets.some(a => a.id === prevSrc)) srcSel.value = prevSrc;
       if (prevTgt && state.assets.some(a => a.id === prevTgt)) tgtSel.value = prevTgt;
       else if (state.assets.length > 1) tgtSel.value = state.assets[1].id;
-    }
-
-    function handleReceiptPicked(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      if (tempPhotoUrl) URL.revokeObjectURL(tempPhotoUrl);
-      tempPhotoUrl = URL.createObjectURL(file);
-      const img = document.getElementById('receiptPreview');
-      img.src = tempPhotoUrl;
-      img.classList.remove('hidden');
-      document.getElementById('ocrStatus').textContent = 'Foto siap diproses OCR (tidak disimpan permanen).';
-    }
-
-    function clearReceiptPhoto() {
-      if (tempPhotoUrl) {
-        URL.revokeObjectURL(tempPhotoUrl);
-        tempPhotoUrl = null;
-      }
-      const input = document.getElementById('receiptInput');
-      if (input) input.value = '';
-      const img = document.getElementById('receiptPreview');
-      if (img) {
-        img.removeAttribute('src');
-        img.classList.add('hidden');
-      }
-      const prevBox = document.getElementById('ocrFormattedPreview');
-      if (prevBox) {
-        prevBox.value = '';
-        prevBox.classList.add('hidden');
-      }
-      parsedFormattedItems = [];
-      parsedOcrAmount = null;
-      const status = document.getElementById('ocrStatus');
-      if (status) status.textContent = 'Foto dihapus dari memori. Tidak ada foto yang disimpan.';
-    }
-
-    async function translateToEnglishSmart(text) {
-      const trimmed = (text || '').trim();
-      if (!trimmed) return '';
-
-      const lower = trimmed.toLowerCase();
-      if (OFFLINE_EN_DICT[trimmed]) return OFFLINE_EN_DICT[trimmed];
-      if (OFFLINE_EN_DICT[lower]) return OFFLINE_EN_DICT[lower];
-
-      let offlineMapped = trimmed;
-      Object.entries(OFFLINE_EN_DICT).forEach(([k, v]) => {
-        if (offlineMapped.includes(k)) {
-          offlineMapped = offlineMapped.replaceAll(k, v);
-        }
-      });
-
-      const hasNonAscii = /[^\x00-\x7F]/.test(offlineMapped);
-      if (!hasNonAscii) return offlineMapped;
-
-      if (navigator.onLine) {
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 4500);
-          const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(offlineMapped)}&langpair=ja|en`;
-          const res = await fetch(url, { signal: controller.signal });
-          clearTimeout(timer);
-          if (res.ok) {
-            const json = await res.json();
-            const translated = json?.responseData?.translatedText;
-            if (translated && !/MYMEMORY WARNING/i.test(translated)) {
-              return translated.trim();
-            }
-          }
-        } catch {}
-      }
-
-      return offlineMapped.replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim() || 'Item';
-    }
-
-    function extractBrandAndProduct(enLabel) {
-      const clean = (enLabel || '').replace(/\s+/g, ' ').trim();
-      if (!clean) return { brand: 'Generic', product: 'Product' };
-
-      const upper = clean.toUpperCase();
-      for (const b of KNOWN_BRANDS) {
-        if (upper.includes(b)) {
-          const brandTitle = b.split(' ').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
-          const rest = clean.replace(new RegExp(b, 'ig'), '').replace(/^[-–—:.\s]+|[-–—:.\s]+$/g, '').trim();
-          return { brand: brandTitle, product: rest || 'Product' };
-        }
-      }
-
-      const parts = clean.split(/[\s/]+/).filter(Boolean);
-      if (parts.length >= 2) {
-        return { brand: parts[0], product: parts.slice(1).join(' ') };
-      }
-      return { brand: 'Store Brand', product: clean };
-    }
-
-    async function runOfflineOCR() {
-      if (!tempPhotoUrl) {
-        showToast('Pilih atau ambil foto struk dulu');
-        return;
-      }
-      if (!window.Tesseract) {
-        showToast('Engine OCR belum termuat');
-        return;
-      }
-      const lang = document.getElementById('ocrLang').value || 'eng+jpn';
-      document.getElementById('ocrStatus').textContent = 'Memproses OCR & menyusun format English...';
-
-      try {
-        const result = await Tesseract.recognize(tempPhotoUrl, lang);
-        const rawText = (result?.data?.text || '').trim();
-        const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
-
-        const nums = [];
-        const candidateLines = [];
-
-        lines.forEach((line, idx) => {
-          const matches = line.match(/\d{1,3}(?:[.,\s]\d{3})+|\d+/g);
-          if (matches) {
-            matches.forEach(m => {
-              const cleaned = Number(m.replace(/[.,\s]/g, ''));
-              if (cleaned > 0) nums.push(cleaned);
-            });
-          }
-          const stripped = line.replace(/[¥$Rp0-9.,:-]/g, ' ').replace(/\s+/g, ' ').trim();
-          if (stripped.length >= 2 && !/total|subtotal|tax|change|receipt|invoice|tel|date|time/i.test(stripped)) {
-            candidateLines.push({ idx, text: stripped });
-          }
-        });
-
-        let storeInput = document.getElementById('ocrStore').value.trim();
-        if (!storeInput && candidateLines.length > 0) {
-          const topStoreRaw = candidateLines[0].text;
-          storeInput = (await translateToEnglishSmart(topStoreRaw)) || topStoreRaw;
-          document.getElementById('ocrStore').value = storeInput;
-        }
-        const storeLabel = storeInput || 'Unknown Store';
-
-        const itemLines = candidateLines.slice(1, 11);
-        const formattedList = [];
-        for (const item of itemLines) {
-          const enText = await translateToEnglishSmart(item.text);
-          const { brand, product } = extractBrandAndProduct(enText);
-          formattedList.push(`${brand} - ${product} - ${storeLabel}`);
-        }
-
-        parsedOcrAmount = nums.length ? Math.max(...nums) : null;
-        parsedFormattedItems = formattedList;
-
-        const prevBox = document.getElementById('ocrFormattedPreview');
-        prevBox.value = formattedList.join('\n');
-        prevBox.classList.remove('hidden');
-
-        document.getElementById('ocrStatus').textContent =
-          `Selesai: ${formattedList.length} item diformat (Brand - Product Type - Store)${parsedOcrAmount ? ' · Max nominal ' + parsedOcrAmount : ''}.`;
-      } catch {
-        document.getElementById('ocrStatus').textContent = 'Gagal membaca struk, coba foto lebih jelas.';
-      }
-    }
-
-    function applyOCRToForm() {
-      const boxVal = (document.getElementById('ocrFormattedPreview').value || '').trim();
-      const lines = boxVal
-        ? boxVal.split('\n').map(s => s.trim()).filter(Boolean)
-        : parsedFormattedItems;
-
-      if (!lines.length && !parsedOcrAmount) {
-        showToast('Jalankan Proses & Format EN dulu');
-        return;
-      }
-
-      if (parsedOcrAmount && !document.getElementById('fAmount').value) {
-        document.getElementById('fAmount').value = parsedOcrAmount;
-      }
-
-      if (lines.length) {
-        const currentItems = document.getElementById('fItems').value.trim();
-        document.getElementById('fItems').value = [currentItems, ...lines].filter(Boolean).join(', ');
-      }
-
-      const storeLabel = document.getElementById('ocrStore').value.trim();
-      if (!document.getElementById('fNote').value) {
-        document.getElementById('fNote').value = storeLabel ? `Receipt OCR - ${storeLabel}` : 'Receipt OCR';
-      }
-
-      clearReceiptPhoto();
-      runSmartSuggestFromInputs(true);
-      showToast('Data masuk ke form, saran kategori aktif & foto dihapus');
     }
 
     function applyTransactionEffect(tx, sign = 1) {
@@ -2686,7 +2408,6 @@
       }
 
       processDueAutoDebits(true);
-      clearReceiptPhoto();
       saveState();
       resetForm();
       switchTab('dashboard');
@@ -3028,7 +2749,6 @@
       const timeLabel = state.rateMeta?.updatedAt ? ` · ${state.rateMeta.updatedAt}` : '';
       document.getElementById('rateStatus').textContent = `Kurs: ${modeLabel}${timeLabel}`;
 
-      // Pengingat Backup Berkala di Dashboard
       const bannerEl = document.getElementById('backupReminderBanner');
       const reminderDays = Number(state.backupMeta?.reminderDays) || 7;
       const daysAgo = daysSinceBackup();
@@ -3079,7 +2799,6 @@
       document.getElementById('statDebt').textContent = formatMoney(totalDebt, disp);
       document.getElementById('statNextMonthDue').textContent = formatMoney(nextMonthDue, disp);
 
-      // Rekap & Peringatan Auto-Debit Jatuh Tempo (7 Hari)
       const upcomingDue = pendingLiabilities
         .filter(t => (t.dueDate || t.date) <= next7Days)
         .sort((a, b) => (a.dueDate || a.date).localeCompare(b.dueDate || b.date));
@@ -3107,7 +2826,6 @@
         }).join('');
       }
 
-      // Budget progress bar
       const bCurr = state.budgets?.currency || disp;
       const dailyLimit = state.budgets?.daily > 0 ? convertCurrency(state.budgets.daily, bCurr, disp) : 0;
       const monthlyLimit = state.budgets?.monthly > 0 ? convertCurrency(state.budgets.monthly, bCurr, disp) : 0;
@@ -3115,7 +2833,6 @@
         renderBudgetBarHtml('Budget Harian', todayExpense, dailyLimit, disp) +
         renderBudgetBarHtml('Budget Bulanan', monthExpense, monthlyLimit, disp);
 
-      // Net Cash Flow & Perbandingan Bulanan
       document.getElementById('cashflowMonthLabel').textContent = monthPrefix;
       document.getElementById('cfIncome').textContent = formatMoney(monthIncome, disp);
       document.getElementById('cfExpense').textContent = formatMoney(monthExpense, disp);
